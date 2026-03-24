@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAT-Style CM Dashboard — Pradeep Ragva</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1923;
+  --surface: #162030;
+  --surface2: #1c2a3a;
+  --border: #243447;
+  --text: #e8edf2;
+  --muted: #6b8099;
+  --accent: #f59e0b;
+  --blue: #3b82f6;
+  --red: #ef4444;
+  --orange: #f97316;
+  --green: #22c55e;
+  --purple: #a855f7;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;font-size:14px;min-height:100vh}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#0a1628,#1a2f4a);border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--accent);letter-spacing:.06em}
+.header-sub{font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:2px}
+.header-right{font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:8px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* TABS */
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;gap:0}
+.tab{padding:13px 22px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* MAIN */
+.main{padding:22px 28px}
+.page{display:none}.page.on{display:block}
+
+/* KPI ROW */
+.kpi-row{display:grid;gap:12px;margin-bottom:20px}
+.kpi-row.cols5{grid-template-columns:repeat(5,1fr)}
+.kpi-row.cols4{grid-template-columns:repeat(4,1fr)}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.red::after{background:var(--red)}
+.kpi.amber::after{background:var(--orange)}
+.kpi.green::after{background:var(--green)}
+.kpi.blue::after{background:var(--blue)}
+.kpi.gold::after{background:var(--accent)}
+.kpi-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-family:'IBM Plex Mono',monospace;margin-bottom:8px}
+.kpi-value{font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:700;line-height:1}
+.kpi.red .kpi-value{color:var(--red)}
+.kpi.amber .kpi-value{color:var(--orange)}
+.kpi.green .kpi-value{color:var(--green)}
+.kpi.blue .kpi-value{color:var(--blue)}
+.kpi.gold .kpi-value{color:var(--accent)}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.g65{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;margin-bottom:16px}
+.g35{display:grid;grid-template-columns:1fr 1.7fr;gap:16px;margin-bottom:16px}
+
+/* PANEL */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px}
+.panel-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.panel-title span{font-size:11px;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;font-family:'IBM Plex Mono',monospace}
+
+/* CHART WRAPPER */
+.chart-wrap{position:relative}
+
+/* TABLE */
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);font-family:'IBM Plex Mono',monospace}
+.dt td{padding:9px 10px;border-bottom:1px solid #1a2535;vertical-align:middle}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--surface2)}
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace}
+.b-red{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.b-amber{background:rgba(249,115,22,.15);color:#fb923c;border:1px solid rgba(249,115,22,.3)}
+.b-green{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+.b-blue{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3)}
+
+/* PROGRESS BAR */
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.prog-label{font-size:12px;color:var(--muted);width:160px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog-track{flex:1;height:18px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px}
+.prog-val{font-size:10px;font-family:'IBM Plex Mono',monospace;font-weight:500;color:#000}
+
+/* LEGEND */
+.leg{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* REC CARD */
+.rec{display:flex;gap:10px;padding:11px;border-radius:6px;background:var(--surface2);margin-bottom:8px;border-left:3px solid}
+.rec.high{border-color:var(--red)}
+.rec.med{border-color:var(--orange)}
+.rec.low{border-color:var(--green)}
+.rec-body{flex:1}
+.rec-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+.rec-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.rec-meta{font-size:11px;color:var(--muted);margin-top:4px;font-family:'IBM Plex Mono',monospace}
+.rec-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;align-self:flex-start;white-space:nowrap;font-family:'IBM Plex Mono',monospace}
+
+/* COMPARE BAR */
+.cbar-wrap{display:flex;flex-direction:column;gap:14px}
+.cbar{display:flex;align-items:center;gap:10px}
+.cbar-label{font-size:12px;color:var(--muted);width:120px;flex-shrink:0}
+.cbar-group{flex:1;display:flex;flex-direction:column;gap:4px}
+.cbar-item{display:flex;align-items:center;gap:6px}
+.cbar-track{flex:1;height:14px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.cbar-fill{height:100%;border-radius:2px}
+.cbar-val{font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--muted);width:44px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo"> DASHBOARD</div>
+    <div class="header-sub">Industrial Machinery Fleet — AI4I 2020 Predictive Maintenance Dataset | 10,000 Records</div>
+  </div>
+  <div class="header-right">
+    <div class="live-dot"></div>
+    Prepared by: Pradeep Ragva &nbsp;|&nbsp; March 2026
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab on" onclick="showPage('overview',this)">Equipment Health Overview</div>
+  <div class="tab" onclick="showPage('parameters',this)">Parameter Analysis</div>
+  <div class="tab" onclick="showPage('failures',this)">Failure Mode Analysis</div>
+  <div class="tab" onclick="showPage('recommendations',this)">Recommendations</div>
+</div>
+
+<div class="main">
+
+<!-- PAGE 1 -->
+<div id="page-overview" class="page on">
+  <div class="kpi-row cols5">
+    <div class="kpi gold"><div class="kpi-label">Total Machines</div><div class="kpi-value">10,000</div><div class="kpi-sub">Fleet monitored</div></div>
+    <div class="kpi red"><div class="kpi-label">Total Failures</div><div class="kpi-value">339</div><div class="kpi-sub">Confirmed failures</div></div>
+    <div class="kpi amber"><div class="kpi-label">Failure Rate</div><div class="kpi-value">3.39%</div><div class="kpi-sub">Fleet average</div></div>
+    <div class="kpi blue"><div class="kpi-label">Multi-Failure</div><div class="kpi-value">24</div><div class="kpi-sub">Simultaneous modes</div></div>
+    <div class="kpi green"><div class="kpi-label">Healthy Units</div><div class="kpi-value">9,661</div><div class="kpi-sub">Normal operation</div></div>
+  </div>
+
+  <div class="g65">
+    <div class="panel">
+      <div class="panel-title">Failure Rate by Machine Grade <span>L = Low · M = Medium · H = High quality</span></div>
+      <div class="prog-row"><div class="prog-label">Type L — Low Grade (6,000)</div><div class="prog-track"><div class="prog-fill" style="width:78%;background:var(--red)"><span class="prog-val">3.92%</span></div></div></div>
+      <div class="prog-row"><div class="prog-label">Type M — Medium Grade (2,997)</div><div class="prog-track"><div class="prog-fill" style="width:55%;background:var(--orange)"><span class="prog-val">2.77%</span></div></div></div>
+      <div class="prog-row"><div class="prog-label">Type H — High Grade (1,003)</div><div class="prog-track"><div class="prog-fill" style="width:42%;background:var(--green)"><span class="prog-val">2.09%</span></div></div></div>
+
+      <div style="margin-top:18px">
+        <div class="panel-title">Absolute Failures by Grade</div>
+        <div class="prog-row"><div class="prog-label">Type L — 235 failures</div><div class="prog-track"><div class="prog-fill" style="width:93%;background:#ef4444aa"><span class="prog-val">235</span></div></div></div>
+        <div class="prog-row"><div class="prog-label">Type M — 83 failures</div><div class="prog-track"><div class="prog-fill" style="width:33%;background:#f97316aa"><span class="prog-val">83</span></div></div></div>
+        <div class="prog-row"><div class="prog-label">Type H — 21 failures</div><div class="prog-track"><div class="prog-fill" style="width:8%;background:#22c55eaa"><span class="prog-val">21</span></div></div></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel">
+        <div class="panel-title">Health Status Distribution</div>
+        <div class="chart-wrap" style="height:160px"><canvas id="donut1"></canvas></div>
+        <div class="leg" style="margin-top:10px;margin-bottom:0">
+          <span class="leg-item"><span class="leg-dot" style="background:var(--green)"></span>Normal 9,661 (96.61%)</span>
+          <span class="leg-item"><span class="leg-dot" style="background:var(--red)"></span>Failed 339 (3.39%)</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Special Cases</div>
+        <div style="display:flex;gap:10px">
+          <div style="flex:1;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:6px;padding:10px;text-align:center">
+            <div style="font-size:24px;font-weight:700;font-family:'Barlow Condensed',sans-serif;color:var(--red)">24</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">Multi-failure machines</div>
+          </div>
+          <div style="flex:1;background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.2);border-radius:6px;padding:10px;text-align:center">
+            <div style="font-size:24px;font-weight:700;font-family:'Barlow Condensed',sans-serif;color:var(--orange)">9</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">Unclassified failures</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2 -->
+<div id="page-parameters" class="page">
+  <div class="kpi-row cols4">
+    <div class="kpi red"><div class="kpi-label">Avg Process Temp — Failed</div><div class="kpi-value">37.1°C</div><div class="kpi-sub">vs 36.9°C normal</div></div>
+    <div class="kpi amber"><div class="kpi-label">Avg Tool Wear — Failed</div><div class="kpi-value">143.8 min</div><div class="kpi-sub">vs 106.7 min normal</div></div>
+    <div class="kpi red"><div class="kpi-label">Avg Torque — Failed</div><div class="kpi-value">50.2 Nm</div><div class="kpi-sub">vs 39.6 Nm normal</div></div>
+    <div class="kpi blue"><div class="kpi-label">Avg RPM — Failed</div><div class="kpi-value">1,496</div><div class="kpi-sub">vs 1,540 normal</div></div>
+  </div>
+
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-title">Process Temperature — Normal vs Failed <span>°C</span></div>
+      <div class="cbar-wrap">
+        <div class="cbar">
+          <div class="cbar-label">Process Temp</div>
+          <div class="cbar-group">
+            <div class="cbar-item"><div class="cbar-track"><div class="cbar-fill" style="width:74%;background:var(--green)"></div></div><div class="cbar-val" style="color:var(--green)">36.9°C</div></div>
+            <div class="cbar-item"><div class="cbar-track"><div class="cbar-fill" style="width:74%;background:var(--red)"></div></div><div class="cbar-val" style="color:var(--red)">37.1°C</div></div>
+          </div>
+        </div>
+        <div class="cbar">
+          <div class="cbar-label">Tool Wear (min)</div>
+          <div class="cbar-group">
+            <div class="cbar-item"><div class="cbar-track"><div class="cbar-fill" style="width:53%;background:var(--green)"></div></div><div class="cbar-val" style="color:var(--green)">106.7</div></div>
+            <div class="cbar-item"><div class="cbar-track"><div class="cbar-fill" style="width:72%;background:var(--red)"></div></div><div class="cbar-val" style="color:var(--red)">143.8</div></div>
+          </div>
+        </div>
+        <div class="cbar">
+          <div class="cbar-label">Torque (Nm)</div>
+          <div class="cbar-group">
+            <div class="cbar-item"><div class="cbar-track"><div class="cbar-fill" style="width:40%;background:var(--green)"></div></div><div class="cbar-val" style="color:var(--green)">39.6</div></div>
+            <div class="cbar-item"><div class="cbar-track"><div class="cbar-fill" style="width:50%;background:var(--red)"></div></div><div class="cbar-val" style="color:var(--red)">50.2</div></div>
+          </div>
+        </div>
+        <div class="cbar">
+          <div class="cbar-label">RPM</div>
+          <div class="cbar-group">
+            <div class="cbar-item"><div class="cbar-track"><div class="cbar-fill" style="width:77%;background:var(--green)"></div></div><div class="cbar-val" style="color:var(--green)">1,540</div></div>
+            <div class="cbar-item"><div class="cbar-track"><div class="cbar-fill" style="width:75%;background:var(--red)"></div></div><div class="cbar-val" style="color:var(--red)">1,496</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="leg" style="margin-top:12px;margin-bottom:0">
+        <span class="leg-item"><span class="leg-dot" style="background:var(--green)"></span>Normal machines</span>
+        <span class="leg-item"><span class="leg-dot" style="background:var(--red)"></span>Failed machines</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Key Failure Thresholds Identified</div>
+      <table class="dt">
+        <thead><tr><th>Parameter</th><th>Safe Range</th><th>Warning</th><th>Critical</th></tr></thead>
+        <tbody>
+          <tr><td>Process Temp</td><td style="color:#4ade80">&lt; 50°C</td><td style="color:#fb923c">50–55°C</td><td style="color:#f87171">&gt; 55°C</td></tr>
+          <tr><td>Tool Wear</td><td style="color:#4ade80">&lt; 150 min</td><td style="color:#fb923c">150–180 min</td><td style="color:#f87171">&gt; 200 min</td></tr>
+          <tr><td>Torque</td><td style="color:#4ade80">&lt; 45 Nm</td><td style="color:#fb923c">45–60 Nm</td><td style="color:#f87171">&gt; 60 Nm</td></tr>
+          <tr><td>RPM</td><td style="color:#4ade80">1,300–1,600</td><td style="color:#fb923c">&lt;1,200 / &gt;1,700</td><td style="color:#f87171">&lt;1,000</td></tr>
+        </tbody>
+      </table>
+      <div style="background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:6px;padding:10px;margin-top:12px">
+        <div style="font-size:11px;font-weight:600;color:var(--accent);font-family:'IBM Plex Mono',monospace;margin-bottom:4px">KEY INSIGHT</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6">Failed machines had 35% higher tool wear and 27% higher torque than normal machines. These are the two strongest early-warning predictors of failure in this fleet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3 -->
+<div id="page-failures" class="page">
+  <div class="kpi-row cols5">
+    <div class="kpi red"><div class="kpi-label">HDF — Heat Dissipation</div><div class="kpi-value">115</div><div class="kpi-sub">34% of failures</div></div>
+    <div class="kpi amber"><div class="kpi-label">OSF — Overstrain</div><div class="kpi-value">98</div><div class="kpi-sub">29% of failures</div></div>
+    <div class="kpi amber"><div class="kpi-label">PWF — Power Failure</div><div class="kpi-value">95</div><div class="kpi-sub">28% of failures</div></div>
+    <div class="kpi blue"><div class="kpi-label">TWF — Tool Wear</div><div class="kpi-value">46</div><div class="kpi-sub">14% of failures</div></div>
+    <div class="kpi green"><div class="kpi-label">RNF — Random</div><div class="kpi-value">19</div><div class="kpi-sub">6% of failures</div></div>
+  </div>
+
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-title">Failure Type Distribution <span>373 total flags across 339 machines</span></div>
+      <div class="chart-wrap" style="height:280px"><canvas id="pie1"></canvas></div>
+      <div class="leg" style="margin-top:10px;margin-bottom:0">
+        <span class="leg-item"><span class="leg-dot" style="background:#ef4444"></span>HDF 115</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#f97316"></span>OSF 98</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#eab308"></span>PWF 95</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#3b82f6"></span>TWF 46</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#a855f7"></span>RNF 19</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Failures by Machine Grade & Type</div>
+      <div class="chart-wrap" style="height:220px"><canvas id="bar1"></canvas></div>
+      <div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:6px;padding:10px;margin-top:14px">
+        <div style="font-size:11px;font-weight:600;color:#f87171;font-family:'IBM Plex Mono',monospace;margin-bottom:4px">FINDING: TYPE L MACHINES AT HIGHEST RISK</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.5">Type L machines have 87% of total failures (235 of 339) despite having a lower failure rate per machine. Volume deployment of low-grade equipment drives absolute failure count.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Note on Failure Count Discrepancy <span>339 failed machines vs 373 failure flags</span></div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px;background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.2);border-radius:6px;padding:12px">
+        <div style="font-size:11px;font-weight:600;color:#60a5fa;font-family:'IBM Plex Mono',monospace;margin-bottom:4px">24 MULTI-FAILURE MACHINES</div>
+        <div style="font-size:12px;color:var(--muted);">24 machines experienced 2 failure types simultaneously — counted once in Machine Failure column but twice in individual type columns. This is a real compound risk pattern.</div>
+      </div>
+      <div style="flex:1;min-width:200px;background:rgba(249,115,22,.07);border:1px solid rgba(249,115,22,.2);border-radius:6px;padding:12px">
+        <div style="font-size:11px;font-weight:600;color:#fb923c;font-family:'IBM Plex Mono',monospace;margin-bottom:4px">9 UNCLASSIFIED FAILURES</div>
+        <div style="font-size:12px;color:var(--muted);">9 machines show Machine Failure = 1 but no specific type flagged. These are data gaps — likely intermittent faults not captured by the sensor classification system.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 4 -->
+<div id="page-recommendations" class="page">
+  <div class="kpi-row cols4">
+    <div class="kpi red"><div class="kpi-label">High Priority Actions</div><div class="kpi-value">3</div><div class="kpi-sub">Immediate — within 1 week</div></div>
+    <div class="kpi amber"><div class="kpi-label">Medium Priority</div><div class="kpi-value">2</div><div class="kpi-sub">Within 1 month</div></div>
+    <div class="kpi green"><div class="kpi-label">Low Priority</div><div class="kpi-value">1</div><div class="kpi-sub">Ongoing programme</div></div>
+    <div class="kpi blue"><div class="kpi-label">Target Failure Rate</div><div class="kpi-value">&lt;2%</div><div class="kpi-sub">Within 6 months</div></div>
+  </div>
+
+  <div class="g2">
+    <div>
+      <div style="font-size:11px;font-weight:600;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin-bottom:10px">High Priority — Immediate Action</div>
+      <div class="rec high">
+        <div class="rec-body">
+          <div class="rec-title">Implement process temperature alert at 55°C</div>
+          <div class="rec-desc">Trigger oil sampling and thermal inspection for any machine exceeding 55°C. HDF is the leading failure mode (115 incidents) — early temperature detection prevents fluid degradation cascade.</div>
+          <div class="rec-meta">CM Elements: Electronic Data · Fluid Analysis &nbsp;|&nbsp; Targets: All HDF-risk machines</div>
+        </div>
+        <span class="rec-badge b-red">HIGH</span>
+      </div>
+      <div class="rec high">
+        <div class="rec-body">
+          <div class="rec-title">Set torque threshold alert at 60 Nm</div>
+          <div class="rec-desc">Flag machines exceeding 60 Nm for immediate load review. Failed machines averaged 50.2 Nm vs 39.6 Nm normal — 27% higher. OSF (98 incidents) directly linked to torque overload.</div>
+          <div class="rec-meta">CM Elements: Electronic Data · Site Conditions &nbsp;|&nbsp; Targets: Type L machines</div>
+        </div>
+        <span class="rec-badge b-red">HIGH</span>
+      </div>
+      <div class="rec high">
+        <div class="rec-body">
+          <div class="rec-title">Tool inspection at 180 min — mandatory change at 200 min</div>
+          <div class="rec-desc">All 46 TWF incidents occurred above 200 min tool wear. Failed machines averaged 143.8 min wear vs 106.7 min normal. Enforce 180 min inspection trigger.</div>
+          <div class="rec-meta">CM Elements: Equipment Inspection · Repair History &nbsp;|&nbsp; Targets: All machine types</div>
+        </div>
+        <span class="rec-badge b-red">HIGH</span>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size:11px;font-weight:600;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin-bottom:10px">Medium & Low Priority</div>
+      <div class="rec med">
+        <div class="rec-body">
+          <div class="rec-title">Reassign Type L machines from high-torque operations</div>
+          <div class="rec-desc">Type L machines have highest failure rate (3.92%) and account for 235 of 339 failures. Misalignment between machine grade and operational demand is a key site condition risk factor.</div>
+          <div class="rec-meta">CM Elements: Site Conditions · Repair History &nbsp;|&nbsp; Targets: Type L fleet</div>
+        </div>
+        <span class="rec-badge b-amber">MEDIUM</span>
+      </div>
+      <div class="rec med">
+        <div class="rec-body">
+          <div class="rec-title">Investigate 9 unclassified failure records</div>
+          <div class="rec-desc">9 machines confirmed failed but no failure type captured. Review sensor coverage and data logging protocols — these gaps reduce root cause analysis accuracy.</div>
+          <div class="rec-meta">CM Elements: Repair History · Electronic Data &nbsp;|&nbsp; Targets: Unclassified records</div>
+        </div>
+        <span class="rec-badge b-amber">MEDIUM</span>
+      </div>
+      <div class="rec low">
+        <div class="rec-body">
+          <div class="rec-title">Establish monthly CM review cycle — track KPIs</div>
+          <div class="rec-desc">Monthly tracking of: fleet failure rate, HDF count, average tool wear, torque distribution. Target: reduce failure rate from 3.39% to below 2% within 6 months through sustained CM programme.</div>
+          <div class="rec-meta">CM Elements: All 5 elements &nbsp;|&nbsp; Targets: Full fleet</div>
+        </div>
+        <span class="rec-badge b-green">LOW</span>
+      </div>
+
+      <div style="background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:6px;padding:12px;margin-top:4px">
+        <div style="font-size:11px;font-weight:600;color:var(--accent);font-family:'IBM Plex Mono',monospace;margin-bottom:6px">PROJECTED OUTCOME</div>
+        <div class="chart-wrap" style="height:100px"><canvas id="outcome"></canvas></div>
+        <div class="leg" style="margin-top:8px;margin-bottom:0">
+          <span class="leg-item"><span class="leg-dot" style="background:var(--red)"></span>Current: 3.39%</span>
+          <span class="leg-item"><span class="leg-dot" style="background:var(--green)"></span>Target: &lt;2%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+
+<script>
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  document.getElementById('page-' + id).classList.add('on');
+  el.classList.add('on');
+}
+
+// Donut
+new Chart(document.getElementById('donut1'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Normal (9,661)', 'Failed (339)'],
+    datasets: [{ data: [9661, 339], backgroundColor: ['#22c55e', '#ef4444'], borderWidth: 0, hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+
+// Pie
+new Chart(document.getElementById('pie1'), {
+  type: 'doughnut',
+  data: {
+    labels: ['HDF 115', 'OSF 98', 'PWF 95', 'TWF 46', 'RNF 19'],
+    datasets: [{ data: [115, 98, 95, 46, 19], backgroundColor: ['#ef4444','#f97316','#eab308','#3b82f6','#a855f7'], borderWidth: 0, hoverOffset: 4 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+
+// Bar
+new Chart(document.getElementById('bar1'), {
+  type: 'bar',
+  data: {
+    labels: ['Type L', 'Type M', 'Type H'],
+    datasets: [{ label: 'Failures', data: [235, 83, 21], backgroundColor: ['#ef4444','#f97316','#22c55e'], borderRadius: 4, borderWidth: 0 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#6b8099', font: { family: 'Barlow' } }, grid: { color: '#1a2535' } },
+      y: { ticks: { color: '#6b8099', font: { family: 'IBM Plex Mono' } }, grid: { color: '#1a2535' } }
+    }
+  }
+});
+
+// Outcome bar
+new Chart(document.getElementById('outcome'), {
+  type: 'bar',
+  data: {
+    labels: ['Current', 'Month 2', 'Month 4', 'Month 6'],
+    datasets: [
+      { label: 'Failure Rate %', data: [3.39, 2.8, 2.3, 1.9], backgroundColor: ['#ef4444','#f97316','#eab308','#22c55e'], borderRadius: 4, borderWidth: 0 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#6b8099', font: { size: 10, family: 'IBM Plex Mono' } }, grid: { display: false } },
+      y: { ticks: { color: '#6b8099', font: { size: 10, family: 'IBM Plex Mono' }, callback: v => v + '%' }, grid: { color: '#1a2535' }, max: 4 }
+    }
+  }
+});
+</script>
+</body>
+</html>
